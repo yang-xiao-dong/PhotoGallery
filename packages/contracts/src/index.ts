@@ -27,3 +27,17 @@ export interface PublishResponse {
   photoIds: string[];
   status: "published";
 }
+
+export interface ManagedPhoto extends GalleryPhoto {
+  status: "draft" | "published";
+}
+
+export interface ManagedPhotoResponse {
+  photos: ManagedPhoto[];
+}
+
+export interface UpdatePhotoTagsResponse {
+  photoIds: string[];
+  tags: string[];
+  mode: "append" | "replace";
+}

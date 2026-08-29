@@ -30,6 +30,9 @@
 | 2026-08-28 | 0024 | [Node 原生 SQLite 驱动](2026-08-28-0024-node-native-sqlite.md) |
 | 2026-08-28 | 0025 | [非破坏性照片旋转](2026-08-28-0025-non-destructive-photo-rotation.md) |
 | 2026-08-28 | 0026 | [展示方向以衍生图为准](2026-08-28-0026-display-orientation-from-derivatives.md) |
+| 2026-08-28 | 0027 | [历史照片标签管理](2026-08-28-0027-historical-tag-management.md) |
+| 2026-08-28 | 0028 | [公开界面多语言](2026-08-28-0028-public-interface-locales.md) |
+| 2026-08-28 | 0029 | [照片浏览模式](2026-08-28-0029-gallery-view-modes.md) |
 
 ## 概述
 

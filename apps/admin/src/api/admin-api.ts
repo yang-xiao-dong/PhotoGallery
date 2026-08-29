@@ -1,4 +1,4 @@
-import type { PublishResponse, UploadBatchResponse } from '@photo-gallery/contracts'
+import type { ManagedPhotoResponse, PublishResponse, UpdatePhotoTagsResponse, UploadBatchResponse } from '@photo-gallery/contracts'
 import type { PendingPhoto } from '../types/pending-photo'
 
 const adminApiUrl = import.meta.env.VITE_ADMIN_API_URL ?? 'http://127.0.0.1:4101'
@@ -22,4 +22,16 @@ export async function publishBatch(photoIds: string[]): Promise<PublishResponse>
   const response = await fetch(`${adminApiUrl}/photos/publish`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ photoIds }) })
   if (!response.ok) throw new Error(await readError(response))
   return response.json() as Promise<PublishResponse>
+}
+
+export async function listManagedPhotos(): Promise<ManagedPhotoResponse> {
+  const response = await fetch(`${adminApiUrl}/photos`)
+  if (!response.ok) throw new Error(await readError(response))
+  return response.json() as Promise<ManagedPhotoResponse>
+}
+
+export async function updatePhotoTags(photoIds: string[], tags: string[], mode: 'append' | 'replace'): Promise<UpdatePhotoTagsResponse> {
+  const response = await fetch(`${adminApiUrl}/photos/tags`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ photoIds, tags, mode }) })
+  if (!response.ok) throw new Error(await readError(response))
+  return response.json() as Promise<UpdatePhotoTagsResponse>
 }

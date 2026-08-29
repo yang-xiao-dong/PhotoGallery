@@ -17,3 +17,7 @@ export async function writeManifest(path: string, manifest: PhotoManifest): Prom
     flag: "wx",
   });
 }
+
+export async function updateManifest(path: string, manifest: PhotoManifest): Promise<void> {
+  await fs.writeFile(path, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+}

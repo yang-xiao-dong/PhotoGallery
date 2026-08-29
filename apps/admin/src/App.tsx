@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import type { UploadBatchResponse } from '@photo-gallery/contracts'
-import { uploadBatch, publishBatch } from './api/admin-api'
+import type { ManagedPhoto, UploadBatchResponse } from '@photo-gallery/contracts'
+import { listManagedPhotos, updatePhotoTags, uploadBatch, publishBatch } from './api/admin-api'
+import { PhotoLibrary } from './components/PhotoLibrary'
 import { PhotoPicker } from './components/PhotoPicker'
 import { TagEditor } from './components/TagEditor'
 import { UploadSummary } from './components/UploadSummary'
@@ -15,6 +16,19 @@ function App() {
   const [batch, setBatch] = useState<UploadBatchResponse | null>(null)
   const [state, setState] = useState<WorkflowState>('idle')
   const [message, setMessage] = useState('选择照片并添加至少一个 Tag。')
+  const [libraryPhotos, setLibraryPhotos] = useState<ManagedPhoto[]>([])
+  const [libraryMessage, setLibraryMessage] = useState('正在读取历史照片…')
+  const galleryApiUrl = import.meta.env.VITE_GALLERY_API_URL ?? 'http://127.0.0.1:4100'
+
+  async function refreshLibrary() {
+    try {
+      const result = await listManagedPhotos()
+      setLibraryPhotos(result.photos)
+      setLibraryMessage(result.photos.length ? '选择照片后可批量追加标签，也可在单张照片内完整替换标签。' : '尚无历史照片。')
+    } catch (error) { setLibraryMessage(error instanceof Error ? error.message : '历史照片加载失败。') }
+  }
+
+  useEffect(() => { void refreshLibrary() }, [])
 
   async function handleUpload() {
     if (photos.length === 0 || tags.length === 0) return
@@ -39,6 +53,7 @@ function App() {
       await publishBatch(batch.photoIds)
       setState('published')
       setMessage('发布完成，公开端现在可以按 Tag 找到这些照片。')
+      await refreshLibrary()
     } catch (error) {
       setState('error')
       setMessage(error instanceof Error ? error.message : '发布失败，请稍后重试。')
@@ -69,6 +84,18 @@ function App() {
     setPhotos((current) => current.filter((photo) => photo.id !== id))
   }
 
+  async function handleAppendTags(photoIds: string[], nextTags: string[]) {
+    setLibraryMessage('正在追加标签…')
+    try { await updatePhotoTags(photoIds, nextTags, 'append'); await refreshLibrary() }
+    catch (error) { setLibraryMessage(error instanceof Error ? error.message : '标签更新失败。') }
+  }
+
+  async function handleReplaceTags(photoId: string, nextTags: string[]) {
+    setLibraryMessage('正在保存标签…')
+    try { await updatePhotoTags([photoId], nextTags, 'replace'); await refreshLibrary() }
+    catch (error) { setLibraryMessage(error instanceof Error ? error.message : '标签更新失败。') }
+  }
+
   const busy = state === 'uploading' || state === 'publishing'
 
   return (
@@ -82,6 +109,8 @@ function App() {
         <TagEditor tags={tags} onChange={setTags} disabled={busy || Boolean(batch)} />
       </section>
       <UploadSummary fileCount={photos.length} tags={tags} state={state} message={message} onUpload={handleUpload} onPublish={handlePublish} onReset={resetBatch} />
+      <PhotoLibrary photos={libraryPhotos} busy={busy} mediaUrl={(path) => `${galleryApiUrl}${path}`} onAppendTags={handleAppendTags} onReplaceTags={handleReplaceTags} />
+      <p className="library-message" aria-live="polite">{libraryMessage}</p>
     </main>
   )
 }

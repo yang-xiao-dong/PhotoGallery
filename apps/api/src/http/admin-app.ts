@@ -9,7 +9,9 @@ import fastifyMultipart from "@fastify/multipart";
 import type { AppConfig } from "../config.js";
 import { normalizeTags } from "../domain/tag.js";
 import { importBatch } from "../photos/import-batch.js";
+import { updatePhotoTags, type TagUpdateMode } from "../photos/manage-tags.js";
 import { publishPhotos } from "../photos/publish.js";
+import { findManagedPhotos } from "../photos/query-public.js";
 import type { GalleryDatabase } from "../storage/database.js";
 
 const maximumFileSize = 30 * 1024 * 1024;
@@ -19,13 +21,23 @@ export function createAdminApp(database: GalleryDatabase, config: AppConfig) {
 
   app.register(fastifyCors, {
     origin: process.env.PHOTO_GALLERY_ADMIN_ORIGIN ?? "http://localhost:5173",
-    methods: ["GET", "POST"],
+    methods: ["GET", "POST", "PATCH"],
   });
   app.register(fastifyMultipart, {
     limits: { fileSize: maximumFileSize, files: 50, fields: 10 },
   });
 
   app.get("/health", async () => ({ status: "ok" }));
+  app.get("/photos", async () => ({ photos: findManagedPhotos(database).map((photo) => ({
+    id: photo.id,
+    capturedAt: photo.capturedAt,
+    width: photo.width,
+    height: photo.height,
+    createdAt: photo.createdAt,
+    status: photo.status,
+    tags: photo.tags,
+    variants: photo.variants,
+  })) }));
   app.post("/batches", async (request, reply) => {
     const temporaryDirectory = await fs.mkdtemp(path.join(os.tmpdir(), "photo-gallery-upload-"));
     const sourcePaths: string[] = [];
@@ -69,6 +81,15 @@ export function createAdminApp(database: GalleryDatabase, config: AppConfig) {
     if (photoIds.length === 0) return reply.code(400).send({ error: "At least one photo id is required." });
     await publishPhotos(database, config, photoIds);
     return { photoIds, status: "published" };
+  });
+
+  app.patch<{ Body: { photoIds?: string[]; tags?: string[]; mode?: TagUpdateMode } }>("/photos/tags", async (request, reply) => {
+    const photoIds = request.body?.photoIds ?? [];
+    const tags = request.body?.tags ?? [];
+    const mode = request.body?.mode;
+    if (mode !== "append" && mode !== "replace") return reply.code(400).send({ error: "Tag update mode must be append or replace." });
+    const normalizedTags = await updatePhotoTags(database, config, photoIds, tags, mode);
+    return { photoIds, tags: normalizedTags, mode };
   });
 
   return app;

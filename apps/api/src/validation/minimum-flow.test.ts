@@ -5,6 +5,7 @@ import sharp from "sharp";
 import { afterEach, describe, expect, it } from "vitest";
 import { createConfig } from "../config.js";
 import { importBatch } from "../photos/import-batch.js";
+import { updatePhotoTags } from "../photos/manage-tags.js";
 import { publishPhotos } from "../photos/publish.js";
 import { findPublishedPhotosByTag } from "../photos/query-public.js";
 import { openDatabase } from "../storage/database.js";
@@ -58,6 +59,12 @@ describe("minimum photo flow", () => {
 
       const rotatedPortrait = database.prepare("SELECT width, height, rotation FROM photos WHERE id = ?").get(imported.photoIds[1]) as unknown as { width: number; height: number; rotation: number };
       expect(rotatedPortrait).toEqual({ width: 1280, height: 720, rotation: 90 });
+
+      await updatePhotoTags(database, config, imported.photoIds.slice(0, 2), ["历史整理"], "append");
+      expect(findPublishedPhotosByTag(database, "历史整理")).toHaveLength(2);
+      await updatePhotoTags(database, config, [imported.photoIds[0]], ["单张替换"], "replace");
+      expect(findPublishedPhotosByTag(database, "单张替换")).toHaveLength(1);
+      expect(findPublishedPhotosByTag(database, "核心验证")).toHaveLength(2);
 
       for (const photo of photos) {
         await expect(fs.stat(path.join(config.dataDir, photo.manifestPath))).resolves.toBeDefined();

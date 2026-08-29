@@ -53,6 +53,30 @@ export function findPublishedPhotosByTag(database: GalleryDatabase, tagValue: st
   }));
 }
 
+export function findManagedPhotos(database: GalleryDatabase): PublicPhoto[] {
+  const rows = database.prepare("SELECT * FROM photos ORDER BY created_at DESC").all() as unknown as PublicPhotoRow[];
+  const getTags = database.prepare(
+    `SELECT t.name FROM tags t JOIN photo_tags pt ON pt.tag_id = t.id WHERE pt.photo_id = ? ORDER BY t.name`,
+  );
+  const getVariants = database.prepare("SELECT kind, path FROM photo_variants WHERE photo_id = ?");
+
+  return rows.map((row) => ({
+    id: row.id,
+    originalPath: row.original_path,
+    manifestPath: row.manifest_path,
+    capturedAt: row.captured_at,
+    width: row.width,
+    height: row.height,
+    rotation: row.rotation,
+    status: row.status,
+    createdAt: row.created_at,
+    tags: (getTags.all(row.id) as unknown as { name: string }[]).map(({ name }) => name),
+    variants: Object.fromEntries(
+      (getVariants.all(row.id) as unknown as { kind: string; path: string }[]).map(({ kind, path }) => [kind, path]),
+    ) as PublicPhoto["variants"],
+  }));
+}
+
 export function findPublishedTags(database: GalleryDatabase): string[] {
   const rows = database.prepare(
     `SELECT t.name
