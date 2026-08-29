@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { schemaStatements } from "./schema.js";
+import { applyMigrations } from "./migrations.js";
 
 export type GalleryDatabase = DatabaseSync;
 
@@ -12,14 +12,7 @@ export function openDatabase(databasePath: string): GalleryDatabase {
   });
   database.exec("PRAGMA journal_mode = WAL");
 
-  for (const statement of schemaStatements) {
-    database.exec(statement);
-  }
-
-  const photoColumns = database.prepare("PRAGMA table_info(photos)").all() as unknown as { name: string }[];
-  if (!photoColumns.some((column) => column.name === "rotation")) {
-    database.exec("ALTER TABLE photos ADD COLUMN rotation INTEGER NOT NULL DEFAULT 0 CHECK (rotation IN (0, 90, 180, 270))");
-  }
+  applyMigrations(database);
 
   database.exec("PRAGMA optimize");
   return database;

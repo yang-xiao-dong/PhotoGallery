@@ -6,6 +6,8 @@
     "build": "tsc -p tsconfig.json",
     "dev": "tsx watch src/server.ts",
     "start": "node dist/server.js",
+    "migrate": "pnpm build && node dist/validation/run-migrations.js",
+    "backup:data": "pnpm build && node dist/validation/backup-data.js",
     "seed:validation": "pnpm build && node dist/validation/seed-validation-photos.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",

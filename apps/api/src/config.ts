@@ -5,6 +5,7 @@ export interface AppConfig {
   databasePath: string;
   originalsDir: string;
   derivativesDir: string;
+  articlesDir: string;
 }
 
 export function createConfig(dataDir = process.env.PHOTO_GALLERY_DATA_DIR): AppConfig {
@@ -15,5 +16,6 @@ export function createConfig(dataDir = process.env.PHOTO_GALLERY_DATA_DIR): AppC
     databasePath: path.join(resolvedDataDir, "gallery.sqlite"),
     originalsDir: path.join(resolvedDataDir, "originals"),
     derivativesDir: path.join(resolvedDataDir, "derivatives"),
+    articlesDir: path.join(resolvedDataDir, "articles"),
   };
 }

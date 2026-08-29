@@ -8,6 +8,7 @@ import fastifyCors from "@fastify/cors";
 import fastifyMultipart from "@fastify/multipart";
 import type { AppConfig } from "../config.js";
 import { normalizeTags } from "../domain/tag.js";
+import { createArticle, listArticles, publishArticle, updateArticle, type ArticleBlockInput } from "../articles/articles.js";
 import { importBatch } from "../photos/import-batch.js";
 import { updatePhotoTags, type TagUpdateMode } from "../photos/manage-tags.js";
 import { publishPhotos } from "../photos/publish.js";
@@ -28,6 +29,17 @@ export function createAdminApp(database: GalleryDatabase, config: AppConfig) {
   });
 
   app.get("/health", async () => ({ status: "ok" }));
+  app.get("/articles", async () => ({ articles: listArticles(database) }));
+  app.post<{ Body: { title?: string; introduction?: string; themeTag?: string | null } }>("/articles", async (request, reply) => {
+    const article = await createArticle(database, config, { title: request.body?.title ?? "", introduction: request.body?.introduction, themeTag: request.body?.themeTag });
+    return reply.code(201).send({ article });
+  });
+  app.patch<{ Params: { id: string }; Body: { title?: string; introduction?: string; themeTag?: string | null; blocks?: ArticleBlockInput[] } }>("/articles/:id", async (request, reply) => {
+    if (!request.body?.blocks) return reply.code(400).send({ error: "Article blocks are required." });
+    const article = await updateArticle(database, config, request.params.id, { title: request.body.title ?? "", introduction: request.body.introduction, themeTag: request.body.themeTag, blocks: request.body.blocks });
+    return { article };
+  });
+  app.post<{ Params: { id: string } }>("/articles/:id/publish", async (request) => ({ article: await publishArticle(database, config, request.params.id) }));
   app.get("/photos", async () => ({ photos: findManagedPhotos(database).map((photo) => ({
     id: photo.id,
     capturedAt: photo.capturedAt,

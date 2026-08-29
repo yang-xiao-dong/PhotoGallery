@@ -35,4 +35,24 @@ export const schemaStatements = [
   )`,
   `CREATE INDEX IF NOT EXISTS idx_photos_status_captured_at ON photos(status, captured_at)`,
   `CREATE INDEX IF NOT EXISTS idx_photo_tags_tag_id_photo_id ON photo_tags(tag_id, photo_id)`,
+  `CREATE TABLE IF NOT EXISTS articles (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    introduction TEXT NOT NULL DEFAULT '',
+    theme_tag TEXT,
+    manifest_path TEXT NOT NULL UNIQUE,
+    status TEXT NOT NULL CHECK (status IN ('draft', 'published')),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS article_blocks (
+    id TEXT PRIMARY KEY,
+    article_id TEXT NOT NULL REFERENCES articles(id) ON DELETE CASCADE,
+    position INTEGER NOT NULL,
+    photo_id TEXT NOT NULL REFERENCES photos(id),
+    title TEXT NOT NULL DEFAULT '',
+    caption TEXT NOT NULL DEFAULT '',
+    UNIQUE(article_id, position)
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_article_blocks_article_position ON article_blocks(article_id, position)`,
 ] as const;

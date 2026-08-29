@@ -41,3 +41,23 @@ export interface UpdatePhotoTagsResponse {
   tags: string[];
   mode: "append" | "replace";
 }
+
+export interface ArticlePhotoBlock {
+  id: string;
+  photoId: string;
+  position: number;
+  title: string;
+  caption: string;
+  photo: GalleryPhoto;
+}
+
+export interface Article {
+  id: string;
+  title: string;
+  introduction: string;
+  themeTag: string | null;
+  status: "draft" | "published";
+  blocks: ArticlePhotoBlock[];
+  createdAt: string;
+  updatedAt: string;
+}

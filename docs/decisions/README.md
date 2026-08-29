@@ -33,6 +33,9 @@
 | 2026-08-28 | 0027 | [历史照片标签管理](2026-08-28-0027-historical-tag-management.md) |
 | 2026-08-28 | 0028 | [公开界面多语言](2026-08-28-0028-public-interface-locales.md) |
 | 2026-08-28 | 0029 | [照片浏览模式](2026-08-28-0029-gallery-view-modes.md) |
+| 2026-08-29 | 0030 | [文章引用照片](2026-08-29-0030-articles-reference-photos.md) |
+| 2026-08-29 | 0031 | [可视化照片引用](2026-08-29-0031-visual-photo-references.md) |
+| 2026-08-29 | 0032 | [版本化数据库迁移](2026-08-29-0032-versioned-database-migrations.md) |
 
 ## 概述
 

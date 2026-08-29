@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import type { ManagedPhoto, UploadBatchResponse } from '@photo-gallery/contracts'
-import { listManagedPhotos, updatePhotoTags, uploadBatch, publishBatch } from './api/admin-api'
+import type { Article, ManagedPhoto, UploadBatchResponse } from '@photo-gallery/contracts'
+import { createArticle, listArticles, listManagedPhotos, publishArticle, saveArticle, updatePhotoTags, uploadBatch, publishBatch } from './api/admin-api'
+import { ArticleEditor } from './components/ArticleEditor'
 import { PhotoLibrary } from './components/PhotoLibrary'
 import { PhotoPicker } from './components/PhotoPicker'
 import { TagEditor } from './components/TagEditor'
@@ -18,7 +19,12 @@ function App() {
   const [message, setMessage] = useState('选择照片并添加至少一个 Tag。')
   const [libraryPhotos, setLibraryPhotos] = useState<ManagedPhoto[]>([])
   const [libraryMessage, setLibraryMessage] = useState('正在读取历史照片…')
+  const [articles, setArticles] = useState<Article[]>([])
   const galleryApiUrl = import.meta.env.VITE_GALLERY_API_URL ?? 'http://127.0.0.1:4100'
+  const galleryAppUrl = import.meta.env.VITE_GALLERY_APP_URL ?? 'http://localhost:3000'
+  const mediaUrl = (storedPath: string) => storedPath.startsWith('/')
+    ? `${galleryApiUrl}${storedPath}`
+    : `${galleryApiUrl}/media/${storedPath.replace(/^derivatives\//, '')}`
 
   async function refreshLibrary() {
     try {
@@ -29,6 +35,12 @@ function App() {
   }
 
   useEffect(() => { void refreshLibrary() }, [])
+  useEffect(() => { void listArticles().then((result) => setArticles(result.articles)) }, [])
+
+  async function refreshArticles() { const result = await listArticles(); setArticles(result.articles) }
+  async function handleCreateArticle(title: string, introduction: string, themeTag: string) { const article = await createArticle({ title, introduction, themeTag: themeTag || null }); setArticles((current) => [article, ...current]) }
+  async function handleSaveArticle(article: Article) { const saved = await saveArticle(article); setArticles((current) => current.map((item) => item.id === saved.id ? saved : item)) }
+  async function handlePublishArticle(id: string) { await publishArticle(id); await refreshArticles() }
 
   async function handleUpload() {
     if (photos.length === 0 || tags.length === 0) return
@@ -109,8 +121,9 @@ function App() {
         <TagEditor tags={tags} onChange={setTags} disabled={busy || Boolean(batch)} />
       </section>
       <UploadSummary fileCount={photos.length} tags={tags} state={state} message={message} onUpload={handleUpload} onPublish={handlePublish} onReset={resetBatch} />
-      <PhotoLibrary photos={libraryPhotos} busy={busy} mediaUrl={(path) => `${galleryApiUrl}${path}`} onAppendTags={handleAppendTags} onReplaceTags={handleReplaceTags} />
+      <PhotoLibrary photos={libraryPhotos} busy={busy} mediaUrl={mediaUrl} onAppendTags={handleAppendTags} onReplaceTags={handleReplaceTags} />
       <p className="library-message" aria-live="polite">{libraryMessage}</p>
+      <ArticleEditor key={articles[0]?.id ?? 'new'} photos={libraryPhotos} article={articles[0] ?? null} onCreate={handleCreateArticle} onSave={handleSaveArticle} onPublish={handlePublishArticle} mediaUrl={mediaUrl} publicUrl={galleryAppUrl} />
     </main>
   )
 }

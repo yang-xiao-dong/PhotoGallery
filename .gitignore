@@ -7,6 +7,7 @@ coverage/
 .env.*
 !.env.example
 data/
+apps/api/backups/
 validation-input/*
 !validation-input/README.md
 *.sqlite
