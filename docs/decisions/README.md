@@ -36,6 +36,7 @@
 | 2026-08-29 | 0030 | [文章引用照片](2026-08-29-0030-articles-reference-photos.md) |
 | 2026-08-29 | 0031 | [可视化照片引用](2026-08-29-0031-visual-photo-references.md) |
 | 2026-08-29 | 0032 | [版本化数据库迁移](2026-08-29-0032-versioned-database-migrations.md) |
+| 2026-08-29 | 0033 | [Caddy 容器化部署](2026-08-29-0033-caddy-container-deployment.md) |
 
 ## 概述
 

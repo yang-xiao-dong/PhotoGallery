@@ -1,0 +1,73 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.api
+    environment:
+      PHOTO_GALLERY_DATA_DIR: /data
+      PHOTO_GALLERY_BACKUP_DIR: /backups
+      PHOTO_GALLERY_PUBLIC_HOST: 0.0.0.0
+      PHOTO_GALLERY_PUBLIC_PORT: 4100
+      PHOTO_GALLERY_ADMIN_HOST: 0.0.0.0
+      PHOTO_GALLERY_ADMIN_PORT: 4101
+      PHOTO_GALLERY_ADMIN_ORIGIN: https://${ADMIN_DOMAIN}
+    volumes:
+      - ${PHOTO_GALLERY_DATA_DIR}:/data
+      - ${PHOTO_GALLERY_BACKUP_DIR}:/backups
+    expose:
+      - "4100"
+      - "4101"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4100/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  gallery:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.gallery
+      args:
+        GALLERY_API_PUBLIC_URL: https://${GALLERY_DOMAIN}/api
+    environment:
+      GALLERY_API_URL: http://api:4100
+      GALLERY_API_PUBLIC_URL: https://${GALLERY_DOMAIN}/api
+    depends_on:
+      api:
+        condition: service_healthy
+    expose:
+      - "3000"
+    restart: unless-stopped
+
+  caddy:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.caddy
+      args:
+        VITE_ADMIN_API_URL: /api
+        VITE_GALLERY_API_URL: https://${GALLERY_DOMAIN}/api
+        VITE_GALLERY_APP_URL: https://${GALLERY_DOMAIN}
+    environment:
+      ACME_EMAIL: ${ACME_EMAIL}
+      GALLERY_DOMAIN: ${GALLERY_DOMAIN}
+      ADMIN_DOMAIN: ${ADMIN_DOMAIN}
+      ADMIN_ALLOWED_IPS: ${ADMIN_ALLOWED_IPS}
+    depends_on:
+      api:
+        condition: service_healthy
+      gallery:
+        condition: service_started
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:

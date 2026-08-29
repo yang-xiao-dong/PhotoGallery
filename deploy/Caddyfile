@@ -1,0 +1,29 @@
+{
+	email {$ACME_EMAIL}
+}
+
+{$GALLERY_DOMAIN} {
+	encode zstd gzip
+
+	handle_path /api/* {
+		reverse_proxy api:4100
+	}
+
+	reverse_proxy gallery:3000
+}
+
+{$ADMIN_DOMAIN} {
+	@private_network remote_ip {$ADMIN_ALLOWED_IPS}
+
+	handle @private_network {
+		handle_path /api/* {
+			reverse_proxy api:4101
+		}
+
+		root * /srv/admin
+		try_files {path} /index.html
+		file_server
+	}
+
+	respond "Forbidden" 403
+}

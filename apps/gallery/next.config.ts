@@ -1,11 +1,13 @@
 import type { NextConfig } from "next";
 
-const galleryApiUrl = new URL(process.env.GALLERY_API_URL ?? "http://127.0.0.1:4100");
+const galleryApiPublicUrl = new URL(process.env.GALLERY_API_PUBLIC_URL ?? process.env.GALLERY_API_URL ?? "http://127.0.0.1:4100");
+const mediaPathname = `${galleryApiPublicUrl.pathname.replace(/\/$/, "")}/media/**`.replace(/^media/, "/media");
 
 const nextConfig: NextConfig = {
+  output: "standalone",
   images: {
     unoptimized: true,
-    remotePatterns: [{ protocol: galleryApiUrl.protocol.replace(":", "") as "http" | "https", hostname: galleryApiUrl.hostname, port: galleryApiUrl.port, pathname: "/media/**" }],
+    remotePatterns: [{ protocol: galleryApiPublicUrl.protocol.replace(":", "") as "http" | "https", hostname: galleryApiPublicUrl.hostname, port: galleryApiPublicUrl.port, pathname: mediaPathname }],
   },
 };
 

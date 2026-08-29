@@ -7,6 +7,7 @@
 - [接口服务](../../apps/api/README.md)
 - [共享契约](../../packages/contracts/README.md)
 - [数据库与迁移](../database/README.md)
+- [生产部署](../deployment/README.md)
 - [返回项目文档索引](../README.md)
 
 ## 概述

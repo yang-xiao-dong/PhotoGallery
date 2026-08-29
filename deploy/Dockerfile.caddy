@@ -1,0 +1,26 @@
+FROM node:22-bookworm-slim AS admin-build
+
+WORKDIR /app
+RUN corepack enable
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/admin/package.json apps/admin/package.json
+COPY apps/api/package.json apps/api/package.json
+COPY apps/gallery/package.json apps/gallery/package.json
+COPY packages/contracts/package.json packages/contracts/package.json
+RUN pnpm install --frozen-lockfile
+
+COPY apps/admin apps/admin
+COPY packages/contracts packages/contracts
+ARG VITE_ADMIN_API_URL=/api
+ARG VITE_GALLERY_API_URL
+ARG VITE_GALLERY_APP_URL
+ENV VITE_ADMIN_API_URL=$VITE_ADMIN_API_URL
+ENV VITE_GALLERY_API_URL=$VITE_GALLERY_API_URL
+ENV VITE_GALLERY_APP_URL=$VITE_GALLERY_APP_URL
+RUN pnpm --filter admin build
+
+FROM caddy:2.10-alpine
+
+COPY deploy/Caddyfile /etc/caddy/Caddyfile
+COPY --from=admin-build /app/apps/admin/dist /srv/admin

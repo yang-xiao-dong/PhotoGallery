@@ -5,6 +5,7 @@
 - [关键决策](decisions/README.md)
 - [系统结构](architecture/README.md)
 - [数据库与迁移](database/README.md)
+- [生产部署](deployment/README.md)
 
 ## 概述
 
