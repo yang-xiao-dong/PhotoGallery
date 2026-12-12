@@ -61,3 +61,10 @@ export interface Article {
   createdAt: string;
   updatedAt: string;
 }
+
+export type PublicArticle = Omit<Article, "status">;
+
+export interface ArticleSummary extends Pick<PublicArticle, "id" | "title" | "introduction" | "themeTag" | "updatedAt"> {
+  photoCount: number;
+  cover: GalleryPhoto | null;
+}

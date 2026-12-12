@@ -1,15 +1,126 @@
-import { useMemo, useState } from 'react'
-import type { Article, ArticlePhotoBlock, ManagedPhoto } from '@photo-gallery/contracts'
+import { useEffect, useState } from 'react'
+import type { Article, ManagedPhoto } from '@photo-gallery/contracts'
+import { createArticle, errorMessage, listArticles, publishArticle, saveArticle } from '../api/admin-api'
+import { ArticlePhotos } from './ArticlePhotos'
 
-interface Props { photos: ManagedPhoto[]; article: Article | null; onCreate: (title: string, introduction: string, themeTag: string) => Promise<void>; onSave: (article: Article) => Promise<void>; onPublish: (id: string) => Promise<void>; mediaUrl: (path: string) => string; publicUrl: string }
-export function ArticleEditor({ photos, article, onCreate, onSave, onPublish, mediaUrl, publicUrl }: Props) {
-  const [tag, setTag] = useState(''); const [draftTitle, setDraftTitle] = useState(''); const [draftIntro, setDraftIntro] = useState('')
-  const [working, setWorking] = useState<Article | null>(article)
-  const candidates = useMemo(() => photos.filter((photo) => photo.status === 'published' && (!tag || photo.tags.includes(tag))), [photos, tag])
-  if (!working) return <section className="article-editor"><h2>新建主题文章</h2><input value={draftTitle} placeholder="文章标题，例如：南德初夏" onChange={(e) => setDraftTitle(e.target.value)} /><textarea value={draftIntro} placeholder="主题或游记的开场说明" onChange={(e) => setDraftIntro(e.target.value)} /><select value={tag} onChange={(e) => setTag(e.target.value)}><option value="">主题 Tag（可选）</option>{[...new Set(photos.flatMap((p) => p.tags))].map((item) => <option key={item}>{item}</option>)}</select><button className="primary-action" disabled={!draftTitle.trim()} onClick={() => void onCreate(draftTitle, draftIntro, tag)}>创建文章</button></section>
-  const update = (partial: Partial<Article>) => setWorking({ ...working, ...partial })
-  const insert = (photo: ManagedPhoto) => update({ blocks: [...working.blocks, { id: crypto.randomUUID(), photoId: photo.id, position: (working.blocks.length + 1) * 100, title: '', caption: '', photo }] })
-  const move = (index: number, direction: -1 | 1) => { const target = index + direction; if (target < 0 || target >= working.blocks.length) return; const blocks = [...working.blocks]; [blocks[index], blocks[target]] = [blocks[target], blocks[index]]; update({ blocks }) }
-  const editBlock = (index: number, patch: Partial<ArticlePhotoBlock>) => update({ blocks: working.blocks.map((block, i) => i === index ? { ...block, ...patch } : block) })
-  return <section className="article-editor"><div className="article-heading"><div><p className="eyebrow">ARTICLE BUILDER</p><h2>主题文章</h2></div><button className="primary-action" onClick={() => void onSave(working)}>保存</button>{working.status === 'draft' && <button className="secondary-editor" onClick={() => void onPublish(working.id)}>发布</button>}{working.status === 'published' && <a className="secondary-editor" href={`${publicUrl}/articles/${working.id}`} target="_blank">查看公开页</a>}</div><input value={working.title} onChange={(e) => update({ title: e.target.value })} aria-label="文章标题" /><textarea value={working.introduction} onChange={(e) => update({ introduction: e.target.value })} aria-label="文章开场说明" /><div className="article-picker"><select value={tag} onChange={(e) => setTag(e.target.value)}><option value="">所有已发布照片</option>{[...new Set(photos.flatMap((p) => p.tags))].map((item) => <option key={item}>{item}</option>)}</select><div>{candidates.map((photo) => <button type="button" key={photo.id} className="article-photo-choice" onClick={() => insert(photo)}><img src={mediaUrl(photo.variants.thumb)} alt="选择这张照片" /><span>{photo.tags.map((t) => `#${t}`).join(' ')}</span></button>)}</div></div><div className="article-blocks">{working.blocks.map((block, index) => <article key={block.id}><span>{String(index + 1).padStart(2, '0')}</span><img src={mediaUrl(block.photo.variants.thumb)} alt="已引用照片" /><div><input value={block.title} placeholder="作品标题" onChange={(e) => editBlock(index, { title: e.target.value })} /><textarea value={block.caption} placeholder="照片说明" onChange={(e) => editBlock(index, { caption: e.target.value })} /></div><button onClick={() => move(index, -1)} disabled={index === 0}>↑</button><button onClick={() => move(index, 1)} disabled={index === working.blocks.length - 1}>↓</button></article>)}</div></section>
+const publicUrl = (import.meta.env.VITE_GALLERY_APP_URL ?? 'http://localhost:3000').replace(/\/$/, '')
+const emptyDraft = { title: '', introduction: '', themeTag: null }
+
+interface ArticleEditorProps {
+  photos: ManagedPhoto[]
+  libraryError: string
+  onRefresh: () => void
+}
+
+export function ArticleEditor({ photos, libraryError, onRefresh }: ArticleEditorProps) {
+  const [articles, setArticles] = useState<Article[]>([])
+  const [working, setWorking] = useState<Article | null>(null)
+  const [draft, setDraft] = useState<Pick<Article, 'title' | 'introduction' | 'themeTag'>>(emptyDraft)
+  const [operation, setOperation] = useState('正在加载文章…')
+  const [error, setError] = useState('')
+  const [revision, setRevision] = useState(0)
+  const fields = working ?? draft
+  const published = working?.status === 'published'
+  const available = photos.filter((photo) => photo.status === 'published')
+  const tags = [...new Set(available.flatMap((photo) => photo.tags))]
+  if (fields.themeTag && !tags.includes(fields.themeTag)) tags.push(fields.themeTag)
+  const dirty = working ? !articles.includes(working) : draft !== emptyDraft
+  const canSave = fields.title.trim() && (!published || working?.blocks.length)
+
+  useEffect(() => {
+    if (!dirty) return
+    const warnBeforeLeaving = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener('beforeunload', warnBeforeLeaving)
+    return () => window.removeEventListener('beforeunload', warnBeforeLeaving)
+  }, [dirty])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
+    listArticles(signal)
+      .then(({ articles }) => {
+        if (signal.aborted) return
+        setArticles(articles)
+        setWorking(articles[0] ?? null)
+      })
+      .catch((error) => { if (!signal.aborted) setError(errorMessage(error)) })
+      .finally(() => { if (!signal.aborted) setOperation('') })
+    return () => controller.abort()
+  }, [revision])
+
+  function select(id: string) {
+    if (dirty && !window.confirm('放弃当前文章未保存的修改？')) return
+    setError('')
+    setWorking(articles.find((item) => item.id === id) ?? null)
+    setDraft(emptyDraft)
+  }
+
+  function update(patch: Partial<typeof draft>) {
+    if (working) setWorking({ ...working, ...patch })
+    else setDraft({ ...draft, ...patch })
+  }
+
+  function accept(saved: Article) {
+    setArticles((current) => [saved, ...current.filter((item) => item.id !== saved.id)])
+    setWorking(saved)
+    setDraft(emptyDraft)
+  }
+
+  async function persist(publish = false) {
+    setError('')
+    setOperation('正在保存…')
+    try {
+      if (!working) return accept(await createArticle(draft))
+      if (dirty) accept(await saveArticle(working))
+      if (publish) {
+        setOperation('正在发布…')
+        accept(await publishArticle(working.id))
+      }
+    } catch (error) {
+      setError(errorMessage(error))
+    } finally {
+      setOperation('')
+    }
+  }
+
+  if (!articles.length && error && !dirty) return <p role="alert">{error} <button onClick={() => {
+    setOperation('正在加载文章…')
+    setError('')
+    setRevision(revision + 1)
+  }}>重新加载</button></p>
+
+  return <fieldset className="article-editor" aria-label="文章编辑器" disabled={!!operation}>
+    <div className="panel-heading">
+      <h2>主题文章</h2>
+      <select value={working?.id ?? ''} aria-label="切换文章" onChange={(event) => select(event.target.value)}>
+        <option value="">新建文章</option>
+        {articles.map((article) => <option key={article.id} value={article.id}>
+          {article.status === 'published' ? '已发布' : '草稿'} · {article.title}
+        </option>)}
+      </select>
+    </div>
+    <div className="article-fields">
+      <input value={fields.title} aria-label="文章标题" placeholder="文章标题" onChange={(e) => update({ title: e.target.value })} />
+      <select aria-label="主题标签" value={fields.themeTag ?? ''} onChange={(e) => update({ themeTag: e.target.value || null })}>
+        <option value="">主题标签（可选）</option>
+        {tags.map((tag) => <option key={tag}>{tag}</option>)}
+      </select>
+      <textarea value={fields.introduction} placeholder="开场说明" aria-label="文章开场说明"
+        onChange={(e) => update({ introduction: e.target.value })} />
+    </div>
+    <div className="article-actions">
+      <span role="status">{operation || (dirty ? '未保存' : working && (published ? '已发布' : '草稿已保存'))}</span>
+      <div className="actions">
+        <button className="primary-action" disabled={!canSave || !dirty}
+          onClick={() => persist()}>{!working ? '创建文章' : published ? '更新公开页' : '保存'}</button>
+        {working && !published && <button disabled={!canSave || !working.blocks.length}
+          onClick={() => persist(true)}>发布</button>}
+        {working && published && <a href={`${publicUrl}/articles/${working.id}`} target="_blank" rel="noreferrer">查看公开页</a>}
+      </div>
+    </div>
+    {error && <p role="alert">{error}</p>}
+    {libraryError && <p role="alert">{libraryError} <button onClick={onRefresh}>重新加载照片</button></p>}
+    {working && <ArticlePhotos key={working.id} photos={available} article={working}
+      onChange={(blocks) => setWorking({ ...working, blocks })} />}
+  </fieldset>
 }

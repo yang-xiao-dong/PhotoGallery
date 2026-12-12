@@ -1,42 +1,66 @@
-import type { Article, ManagedPhotoResponse, PublishResponse, UpdatePhotoTagsResponse, UploadBatchResponse } from '@photo-gallery/contracts'
+import type {
+  Article, ManagedPhotoResponse, PublishResponse, UpdatePhotoTagsResponse, UploadBatchResponse,
+} from '@photo-gallery/contracts'
 import type { PendingPhoto } from '../types/pending-photo'
 
-const adminApiUrl = import.meta.env.VITE_ADMIN_API_URL ?? 'http://127.0.0.1:4101'
+const adminApiUrl = (import.meta.env.VITE_ADMIN_API_URL ?? 'http://127.0.0.1:4101').replace(/\/$/, '')
 
-async function readError(response: Response): Promise<string> {
-  const body = await response.json().catch(() => null) as { error?: string } | null
-  return body?.error ?? `请求失败（${response.status}）`
+export const mediaUrl = (path: string) => adminApiUrl + path
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(adminApiUrl + path, init)
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    throw new Error(body?.error || `请求失败（${response.status}）`)
+  }
+  return response.json()
 }
 
-export async function uploadBatch(photos: PendingPhoto[], tags: string[]): Promise<UploadBatchResponse> {
+function json(method: 'POST' | 'PATCH', body: object): RequestInit {
+  return { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }
+}
+
+export function errorMessage(error: unknown) {
+  if (error instanceof TypeError) return '无法连接管理接口，请检查网络后重试。'
+  return error instanceof Error ? error.message : '请求失败，请稍后重试。'
+}
+
+export function uploadBatch(photos: PendingPhoto[], tags: string[]) {
   const body = new FormData()
   photos.forEach(({ file }) => body.append('photos', file, file.name))
   body.append('tags', tags.join(','))
   body.append('rotations', JSON.stringify(photos.map(({ rotation }) => rotation)))
-  const response = await fetch(`${adminApiUrl}/batches`, { method: 'POST', body })
-  if (!response.ok) throw new Error(await readError(response))
-  return response.json() as Promise<UploadBatchResponse>
+  return request<UploadBatchResponse>('/batches', { method: 'POST', body })
 }
 
-export async function publishBatch(photoIds: string[]): Promise<PublishResponse> {
-  const response = await fetch(`${adminApiUrl}/photos/publish`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ photoIds }) })
-  if (!response.ok) throw new Error(await readError(response))
-  return response.json() as Promise<PublishResponse>
+export function publishBatch(photoIds: string[]) {
+  return request<PublishResponse>('/photos/publish', json('POST', { photoIds }))
 }
 
-export async function listManagedPhotos(): Promise<ManagedPhotoResponse> {
-  const response = await fetch(`${adminApiUrl}/photos`)
-  if (!response.ok) throw new Error(await readError(response))
-  return response.json() as Promise<ManagedPhotoResponse>
+export function listManagedPhotos(signal: AbortSignal) {
+  return request<ManagedPhotoResponse>('/photos', { signal })
 }
 
-export async function updatePhotoTags(photoIds: string[], tags: string[], mode: 'append' | 'replace'): Promise<UpdatePhotoTagsResponse> {
-  const response = await fetch(`${adminApiUrl}/photos/tags`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ photoIds, tags, mode }) })
-  if (!response.ok) throw new Error(await readError(response))
-  return response.json() as Promise<UpdatePhotoTagsResponse>
+export function updatePhotoTags(photoIds: string[], tags: string[], mode: 'append' | 'replace') {
+  return request<UpdatePhotoTagsResponse>('/photos/tags', json('PATCH', { photoIds, tags, mode }))
 }
 
-export async function listArticles(): Promise<{ articles: Article[] }> { const response = await fetch(`${adminApiUrl}/articles`); if (!response.ok) throw new Error(await readError(response)); return response.json() }
-export async function createArticle(input: Pick<Article, 'title' | 'introduction' | 'themeTag'>): Promise<Article> { const response = await fetch(`${adminApiUrl}/articles`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(input) }); if (!response.ok) throw new Error(await readError(response)); return (await response.json() as { article: Article }).article }
-export async function saveArticle(article: Article): Promise<Article> { const blocks = article.blocks.map(({ photoId, title, caption }) => ({ photoId, title, caption })); const response = await fetch(`${adminApiUrl}/articles/${article.id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: article.title, introduction: article.introduction, themeTag: article.themeTag, blocks }) }); if (!response.ok) throw new Error(await readError(response)); return (await response.json() as { article: Article }).article }
-export async function publishArticle(id: string): Promise<Article> { const response = await fetch(`${adminApiUrl}/articles/${id}/publish`, { method: 'POST' }); if (!response.ok) throw new Error(await readError(response)); return (await response.json() as { article: Article }).article }
+export function listArticles(signal: AbortSignal) {
+  return request<{ articles: Article[] }>('/articles', { signal })
+}
+
+export async function createArticle(input: Pick<Article, 'title' | 'introduction' | 'themeTag'>) {
+  return (await request<{ article: Article }>('/articles', json('POST', input))).article
+}
+
+export async function saveArticle({ id, title, introduction, themeTag, blocks }: Article) {
+  const input = {
+    title, introduction, themeTag,
+    blocks: blocks.map(({ photoId, title, caption }) => ({ photoId, title, caption })),
+  }
+  return (await request<{ article: Article }>(`/articles/${id}`, json('PATCH', input))).article
+}
+
+export async function publishArticle(id: string) {
+  return (await request<{ article: Article }>(`/articles/${id}/publish`, { method: 'POST' })).article
+}

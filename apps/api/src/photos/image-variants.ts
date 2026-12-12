@@ -1,6 +1,6 @@
-import fs from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
+import { RequestError } from "../domain/request-error.js";
 
 const variantWidths = {
   thumb: 480,
@@ -26,11 +26,14 @@ const formatExtensions: Record<string, string> = {
 };
 
 export async function detectImageExtension(sourcePath: string): Promise<string> {
-  const metadata = await sharp(sourcePath).metadata();
-  const extension = metadata.format ? formatExtensions[metadata.format] : undefined;
+  const metadata = await sharp(sourcePath).metadata().catch(() => {
+    throw new RequestError("Unsupported or unreadable image.");
+  });
+  const format = metadata.format === "heif" && metadata.compression === "av1" ? "avif" : metadata.format;
+  const extension = format ? formatExtensions[format] : undefined;
 
   if (!extension || !metadata.width || !metadata.height) {
-    throw new Error(`Unsupported or unreadable image: ${sourcePath}`);
+    throw new RequestError("Unsupported or unreadable image.");
   }
 
   return extension;
@@ -41,13 +44,6 @@ export async function createImageVariants(
   outputDirectory: string,
   rotation = 0,
 ): Promise<{ width: number; height: number; variants: ImageVariant[] }> {
-  const metadata = await sharp(sourcePath).metadata();
-
-  if (!metadata.width || !metadata.height || !metadata.format) {
-    throw new Error(`Unsupported or unreadable image: ${sourcePath}`);
-  }
-
-  await fs.mkdir(outputDirectory, { recursive: true });
   const variants: ImageVariant[] = [];
 
   for (const [kind, width] of Object.entries(variantWidths) as [VariantKind, number][]) {

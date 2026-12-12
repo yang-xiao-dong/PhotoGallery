@@ -1,3 +1,16 @@
-export function EmptyGallery() {
-  return <section className="empty-gallery"><span>EMPTY FRAME</span><h2>这里还没有已发布的照片</h2><p>从私有管理后台添加照片、标记 Tag 并确认发布后，它们会在这里出现。</p></section>;
+import Link from "next/link";
+import { copy, type Locale } from "@/lib/locale";
+import { Icon } from "./Icon";
+
+export function EmptyGallery({ lang, articles = false }: { lang: Locale; articles?: boolean }) {
+  const t = copy[lang];
+  return (
+    <section className="notice">
+      <Icon name={articles ? "BookOpen" : "Images"} size={34} />
+      <h1>{articles ? t.noArticles : t.empty}</h1>
+      <Link href={articles ? `/${lang}` : `/${lang}/articles`}>
+        {articles ? t.photos : t.articles}<Icon name="ArrowUpRight" />
+      </Link>
+    </section>
+  );
 }

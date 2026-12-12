@@ -37,6 +37,7 @@
 | 2026-08-29 | 0031 | [可视化照片引用](2026-08-29-0031-visual-photo-references.md) |
 | 2026-08-29 | 0032 | [版本化数据库迁移](2026-08-29-0032-versioned-database-migrations.md) |
 | 2026-08-29 | 0033 | [Caddy 容器化部署](2026-08-29-0033-caddy-container-deployment.md) |
+| 2026-12-12 | 0034 | [按发布状态隔离媒体](2026-12-12-0034-published-media-boundary.md) |
 
 ## 概述
 

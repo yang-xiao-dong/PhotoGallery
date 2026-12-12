@@ -1,1 +1,91 @@
-:root{--paper:#f3f0e9;--ink:#1d1d1a;--muted:#77736b;--line:#d7d2c8}*{box-sizing:border-box;padding:0;margin:0}html{background:var(--paper)}body{min-height:100vh;color:var(--ink);background:radial-gradient(circle at 88% 3%,rgba(255,255,255,.9),transparent 28%),var(--paper);font-family:Arial,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}a{color:inherit;text-decoration:none}.gallery-header{display:flex;align-items:flex-end;justify-content:space-between;gap:32px;padding:22px 0 34px;border-bottom:1px solid var(--line)}.gallery-header p{margin-bottom:14px;color:#8a684a;font-size:11px;font-weight:700;letter-spacing:.2em}.gallery-header h1{max-width:760px;font-family:Georgia,"Songti SC",serif;font-size:clamp(48px,8vw,116px);font-weight:400;line-height:.9;letter-spacing:-.06em}.gallery-context{display:flex;align-items:flex-end;flex-direction:column;gap:7px;padding-bottom:8px}.gallery-context strong{font:400 22px/1 Georgia,"Songti SC",serif}.gallery-context span{color:var(--muted);font-size:12px}.tag-navigation{display:flex;gap:10px;overflow-x:auto;padding:22px 0 30px;scrollbar-width:none}.tag-navigation::-webkit-scrollbar{display:none}.tag-navigation a{flex:none;padding:9px 13px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:13px;transition:.2s}.tag-navigation a:hover,.tag-navigation a.active{border-color:var(--ink);background:var(--ink);color:var(--paper)}.photo-grid{columns:3 320px;column-gap:16px}.photo-card{break-inside:avoid;margin-bottom:34px}.photo-frame{position:relative;overflow:hidden;background:#ddd7cd}.photo-frame img{object-fit:cover;transition:transform .6s cubic-bezier(.2,.7,.2,1)}.photo-card:hover img{transform:scale(1.018)}.photo-meta{display:flex;justify-content:space-between;gap:14px;padding-top:10px;color:var(--muted);font-size:11px}.photo-meta>span{font-family:Georgia,serif}.photo-meta div{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:7px}.empty-gallery{display:grid;place-items:center;min-height:44vh;padding:60px 20px;border:1px solid var(--line);text-align:center}.empty-gallery span{color:#9a7757;font-size:10px;font-weight:700;letter-spacing:.2em}.empty-gallery h2{margin-top:14px;font:400 clamp(30px,5vw,58px)/1 Georgia,"Songti SC",serif}.empty-gallery p{max-width:520px;margin-top:16px;color:var(--muted);line-height:1.7}@media(max-width:700px){.gallery-header{align-items:flex-start;flex-direction:column;padding-bottom:22px}.gallery-context{align-items:flex-start;padding:0}.tag-navigation{padding:16px 0 22px}.photo-grid{columns:1}.photo-card{margin-bottom:26px}}
+:root {
+  --ink: #181e1b;
+  --muted: #616b65;
+  --line: #dfe4df;
+  --tint: #f2f5f2;
+  --accent: #22614c;
+  --serif: Georgia, "Songti SC", "STSong", "SimSun", serif;
+}
+* { margin: 0; box-sizing: border-box; }
+html { scrollbar-gutter: stable; }
+html:has(dialog[open]) { overflow: hidden; }
+body {
+  max-width: 1640px;
+  margin: 0 auto;
+  padding: 0 4% 48px;
+  color: var(--ink);
+  background: #fdfefd;
+  font: 15px/1.5 Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+  overflow-wrap: anywhere;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; text-decoration: none; }
+button { padding: 0; border: none; background: none; color: inherit; font: inherit; cursor: pointer; }
+svg { flex: none; vertical-align: middle; }
+:focus-visible { outline: 3px solid #318e74; outline-offset: 3px; }
+.masthead {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  min-height: 90px;
+  border-bottom: 1px solid var(--line);
+}
+.wordmark { display: inline-flex; width: fit-content; align-items: center; gap: 11px; font: 600 26px/1.4 var(--serif); }
+.wordmark svg { color: var(--accent); }
+.sections, .languages { display: flex; align-items: center; }
+.sections { gap: 32px; align-self: stretch; }
+.sections a { display: flex; align-items: center; height: 100%; color: var(--muted); border-bottom: 2px solid transparent; }
+.sections a[aria-current] { color: var(--ink); border-color: var(--accent); font-weight: 600; }
+.languages { justify-self: end; margin-right: -8px; }
+.languages a { padding: 10px 8px; color: var(--muted); font-size: 13px; }
+.languages a[aria-current], .masthead a:hover { color: var(--accent); }
+.languages a[aria-current] { font-weight: bold; }
+.topics { display: flex; gap: 8px; padding: 24px 0 0; flex-wrap: wrap; }
+.topics a { padding: 7px 13px; color: #515c56; background: var(--tint); border-radius: 5px; font-size: 14px; }
+.topics a:hover { background: #e1ece6; color: var(--accent); }
+.topics a[aria-current] { background: var(--accent); color: white; }
+.frame {
+  display: block;
+  width: 100%;
+  position: relative;
+  cursor: zoom-in;
+  overflow: hidden;
+  background: var(--tint);
+}
+.frame img { object-fit: contain; }
+.expand {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  opacity: 0;
+  background: #101a16ad;
+  color: white;
+  border-radius: 50%;
+  transition: opacity .2s;
+}
+.frame:hover .expand, .frame:focus-visible .expand { opacity: 1; }
+.image-failure { position: absolute; inset: 0; display: flex; gap: 10px; align-items: center; justify-content: center; }
+.notice { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 56vh; gap: 22px; }
+.notice h1 { font: 500 28px/1.3 var(--serif); text-align: center; }
+.notice a, .notice button { display: inline-flex; gap: 8px; align-items: center; color: var(--accent); }
+@media (max-width: 760px) {
+  body { padding-inline: 16px; }
+  .masthead { grid-template-columns: 1fr auto; grid-template-rows: auto 46px; padding-top: 12px; gap: 6px; }
+  .wordmark { font-size: 21px; gap: 7px; }
+  .wordmark svg { width: 25px; }
+  .sections { grid-row: 2; grid-column: 1/-1; gap: 26px; }
+  .languages a { font-size: 12px; padding-inline: 6px; }
+  .topics { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding: 16px 0 5px; }
+  .topics a { flex: none; max-width: 100%; font-size: 13px; padding: 7px 10px; }
+}
+@media (max-width: 390px) {
+  .wordmark { font-size: 18px; }
+  .wordmark svg { width: 21px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .expand { transition: none; }
+}

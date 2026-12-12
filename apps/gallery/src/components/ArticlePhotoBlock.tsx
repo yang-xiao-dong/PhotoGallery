@@ -1,11 +1,25 @@
-import Image from "next/image";
 import type { ArticlePhotoBlock as Block } from "@photo-gallery/contracts";
-import { getMediaUrl } from "@/lib/gallery-api";
+import { copy, type Locale } from "@/lib/locale";
+import { Icon } from "./Icon";
+import { PhotoImage } from "./PhotoImage";
 import styles from "./ArticlePhotoBlock.module.css";
 
-export function ArticlePhotoBlock({ block, index }: { block: Block; index: number }) {
-  return <figure className={styles.block}>
-    <div className={styles.frame} style={{ aspectRatio: `${block.photo.width} / ${block.photo.height}` }}><Image src={getMediaUrl(block.photo.variants.large)} alt={block.title || `作品 ${index + 1}`} fill sizes="(max-width: 760px) 100vw, 900px" priority={index === 0} /></div>
-    <figcaption><span>{String(index + 1).padStart(2, "0")}</span><div>{block.title && <h2>{block.title}</h2>}{block.caption && <p>{block.caption}</p>}</div></figcaption>
-  </figure>;
+interface Props { block: Block; index: number; lang: Locale; onOpen: () => void }
+
+export function ArticlePhotoBlock({ block, index, lang, onOpen }: Props) {
+  const { photo, title, caption } = block;
+  const alt = title || `${copy[lang].photo} ${index + 1}`;
+  return (
+    <figure className={styles.block}>
+      <button className="frame" type="button" style={{ aspectRatio: `${photo.width} / ${photo.height}` }}
+        aria-label={`${copy[lang].open} · ${alt}`} onClick={onOpen}>
+        <PhotoImage lang={lang} photo={photo} alt={alt} eager={index === 0} />
+        <span className="expand"><Icon name="Expand" /></span>
+      </button>
+      <figcaption>
+        <span>{String(index + 1).padStart(2, "0")}</span>
+        <div>{title && <h2>{title}</h2>}{caption && <p>{caption}</p>}</div>
+      </figcaption>
+    </figure>
+  );
 }

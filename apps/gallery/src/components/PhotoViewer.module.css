@@ -1,0 +1,41 @@
+.viewer {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  color: white;
+  background: #101211;
+}
+.viewer::backdrop { background: #101211; }
+.stage { position: absolute; inset: 30px 78px 55px; touch-action: pan-y pinch-zoom; }
+.stage img { object-fit: contain; }
+.viewer button {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+.viewer button:hover { background: #ffffff20; }
+.close { top: 14px; right: 14px; }
+.previous, .next { top: calc(50% - 24px); }
+.previous { left: 14px; }
+.next { right: 14px; }
+.count {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #dde3df;
+  font: 14px/1.4 monospace;
+}
+@media (max-width: 700px) {
+  .stage { inset: 68px 0 80px; }
+  .previous, .next { top: auto; bottom: 15px; }
+  .count { bottom: 29px; }
+}

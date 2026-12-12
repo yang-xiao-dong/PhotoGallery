@@ -1,18 +1,34 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import type { GalleryPhoto } from "@photo-gallery/contracts";
-import { GalleryModeSwitcher } from "./GalleryModeSwitcher";
-import styles from "./PhotoGrid.module.css";
+import { countPhotos, tagLabel, type Locale } from "@/lib/locale";
+import { GalleryModeSwitcher, type GalleryMode } from "./GalleryModeSwitcher";
 import { PhotoCard } from "./PhotoCard";
+import { PhotoViewer } from "./PhotoViewer";
+import styles from "./PhotoGrid.module.css";
 
-export type GalleryMode = "drift" | "gallery" | "masonry";
 const preferenceKey = "photo-gallery-view-mode";
 const preferenceEvent = "photo-gallery-view-mode-change";
+let temporaryMode: GalleryMode | undefined;
 
 function getSavedMode(): GalleryMode {
-  const savedMode = window.localStorage.getItem(preferenceKey);
-  return savedMode === "gallery" || savedMode === "masonry" ? savedMode : "drift";
+  if (temporaryMode) return temporaryMode;
+  try {
+    const saved = window.localStorage.getItem(preferenceKey);
+    if (saved === "gallery" || saved === "drift") return saved;
+  } catch { /* Storage may be disabled. */ }
+  return "masonry";
+}
+
+function selectMode(mode: GalleryMode) {
+  try {
+    window.localStorage.setItem(preferenceKey, mode);
+    temporaryMode = undefined;
+  } catch {
+    temporaryMode = mode;
+  }
+  window.dispatchEvent(new Event(preferenceEvent));
 }
 
 function subscribeToMode(callback: () => void) {
@@ -24,13 +40,24 @@ function subscribeToMode(callback: () => void) {
   };
 }
 
-export function PhotoGrid({ photos }: { photos: GalleryPhoto[] }) {
-  const mode = useSyncExternalStore<GalleryMode>(subscribeToMode, getSavedMode, () => "drift");
+interface Props { photos: GalleryPhoto[]; lang: Locale; selected: string }
 
-  function selectMode(nextMode: GalleryMode) {
-    window.localStorage.setItem(preferenceKey, nextMode);
-    window.dispatchEvent(new Event(preferenceEvent));
-  }
+export function PhotoGrid({ photos, lang, selected }: Props) {
+  const [viewing, setViewing] = useState<number | null>(null);
+  const mode = useSyncExternalStore<GalleryMode>(subscribeToMode, getSavedMode, () => "masonry");
 
-  return <><GalleryModeSwitcher mode={mode} onChange={selectMode} /><section className={`photo-grid ${styles.grid} ${styles[mode]}`} aria-label="照片列表">{photos.map((photo, index) => <PhotoCard key={photo.id} photo={photo} index={index} />)}</section></>;
+  return (
+    <>
+      <div className={styles.toolbar}>
+        <div><h1>{tagLabel(selected)}</h1><span>{countPhotos(lang, photos.length)}</span></div>
+        <GalleryModeSwitcher mode={mode} lang={lang} onChange={selectMode} />
+      </div>
+      <section className={styles[mode]} aria-label={selected}>
+        {photos.map((photo, index) => (
+          <PhotoCard key={photo.id} photo={photo} index={index} lang={lang} onOpen={() => setViewing(index)} />
+        ))}
+      </section>
+      {viewing !== null && <PhotoViewer photos={photos} initial={viewing} lang={lang} onClose={() => setViewing(null)} />}
+    </>
+  );
 }
